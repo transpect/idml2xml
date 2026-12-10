@@ -253,6 +253,7 @@
   <xsl:key name="select-article-by-Self" match="ArticleMember" use="@ItemRef"/>
   
   <xsl:template match="*/@Self[key('select-article-by-Self', .)[self::ArticleMember]]" mode="idml2xml:DocumentResolveTextFrames" priority="5">
+    <xsl:message select="'#####', name(), string(.)"/>
     <xsl:next-match/>
     <xsl:variable name="articles" select="key('select-article-by-Self', .)/parent::Article" as="element(Article)*"/>
     <xsl:if test="count($articles) gt 1"><xsl:message select="'CONTENT for ', local-name(), ' Self: ', xs:string(@Self), ' in more than one Article. Ony first occurence will be processed'"/></xsl:if>
@@ -286,7 +287,7 @@
     <xsl:apply-templates 
         select="(
                      TextFrame[idml2xml:is-story-origin(.)]
-                 (:  | EndnoteTextFrame[idml2xml:is-story-origin(.)] :) 
+                   | EndnoteTextFrame[idml2xml:is-story-origin(.)] 
                    | Group[.//(  TextFrame[idml2xml:is-story-origin(.)] 
                                | *[name() = $idml2xml:shape-element-names])]
                    | *[name() = $idml2xml:shape-element-names]
@@ -376,7 +377,7 @@
   <xsl:template match="Group/TextWrapPreference" mode="idml2xml:DocumentResolveTextFrames"/>
 
   <xsl:function name="idml2xml:is-story-origin" as="xs:boolean">
-    <xsl:param name="frame" as="element(TextFrame)"/>
+    <xsl:param name="frame" as="element(*)"/>
     <xsl:sequence select="exists(
                             $frame[@PreviousTextFrame eq 'n']
                                   [. is key('TextFrame-by-ParentStory',@ParentStory)[1]]
@@ -408,7 +409,7 @@
   <xsl:key name="Story-by-Self" match="Story" use="@Self"/>
 
   <xsl:function name="idml2xml:conditional-text-anchored" as="xs:boolean">
-    <xsl:param name="frame" as="element(TextFrame)"/>
+    <xsl:param name="frame" as="element(*)"/>
     <xsl:variable name="id" as="xs:string?"  
       select="string-join( 
                             for $e in key('Story-by-Self', $frame/@ParentStory, root($frame))//*[@AppliedConditions = 'Condition/StoryID'] 
@@ -769,7 +770,7 @@
   <xsl:variable name="idml2xml:content-group-children" as="xs:string+"
     select="('TextFrame', 'AnchoredObjectSetting', 'TextWrapPreference', 'ObjectExportOption', $idml2xml:shape-element-names)"/>
 
-  <xsl:template name="textframes" match="TextFrame[@PreviousTextFrame eq 'n']" mode="idml2xml:DocumentResolveTextFrames">
+  <xsl:template name="textframes" match="TextFrame[@PreviousTextFrame eq 'n']|EndnoteTextFrame[@PreviousTextFrame eq 'n'][key('select-article-by-Self', @Self)]" mode="idml2xml:DocumentResolveTextFrames">
     <xsl:param name="reason-attribute"  as="attribute(idml2xml:reason)?"/>
     <xsl:copy>
       <xsl:if test="Properties/Label/KeyValuePair[@Key='letex:category']">
@@ -780,13 +781,17 @@
       <xsl:apply-templates select="key( 'Story-by-Self', current()/@ParentStory )[1](:some buggy exports produced the same story more than once in the designmap.xml:)" mode="#current">
         <xsl:with-param name="do-not-discard-kombiref-anchored-group" select="true()" as="xs:boolean" tunnel="yes"/>
       </xsl:apply-templates>
-      <xsl:apply-templates select="key('EndnoteTextFrameStory', (key( 'Story-by-Self', current()/@ParentStory )/descendant::Endnote[1])/@Self)
-                                      [not(exists(key('referencing-Story-by-StoryID', string-join(
-                                                  for $ht in .//*[@AppliedConditions = 'Condition/StoryID']
-                                                  return idml2xml:text-content($ht),
-                                                  ''
-                                                )
-                                                )))]" mode="#current"/>
+      <xsl:variable name="endnote-textframe-story" select="key('EndnoteTextFrameStory', (key( 'Story-by-Self', current()/@ParentStory )/descendant::Endnote[1])/@Self)" as="element(Story)?"/>
+      <xsl:if test="self::TextFrame and not(key('select-article-by-Self', key('TextFrame-by-ParentStory', $endnote-textframe-story/@Self)/@Self))">
+        <!-- don't do that if this is called by an EndnoteTextFrame and also not if the relevant EndnoteTextFrame is referenced as article -->
+        <xsl:apply-templates select="$endnote-textframe-story
+                                            [not(exists(key('referencing-Story-by-StoryID', string-join(
+                                                        for $ht in .//*[@AppliedConditions = 'Condition/StoryID']
+                                                        return idml2xml:text-content($ht),
+                                                        ''
+                                                      )
+                                                      )))]" mode="#current"/>
+      </xsl:if>
     </xsl:copy>
   </xsl:template>
 

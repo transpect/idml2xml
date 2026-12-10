@@ -190,7 +190,7 @@
     </xsl:if>
   </xsl:template>
 
-  <xsl:template match="TextFrame" mode="idml2xml:ExtractTagging">
+  <xsl:template match="TextFrame|EndnoteTextFrame" mode="idml2xml:ExtractTagging">
     <xsl:choose>
       <xsl:when test="$fixed-layout = 'yes'">
         <idml2xml:div remap="{name()}">
