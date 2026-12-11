@@ -1811,10 +1811,10 @@ http://wwwimages.adobe.com/www.adobe.com/content/dam/Adobe/en/devnet/indesign/cs
         <xsl:apply-templates select="node()" mode="#current"/>
       </xsl:when>
       <xsl:otherwise>
-        <xsl:variable name="atts" select="@* except (@srcpath union @idml2xml:*)" as="attribute(*)*" />
-        <xsl:if test="idml2xml:genAnchor">
+       <xsl:variable name="atts" select="@* except (@srcpath union @idml2xml:*)" as="attribute(*)*" />
+<!--         <xsl:if test="idml2xml:genAnchor">
           <xsl:apply-templates select="idml2xml:genAnchor" mode="#current"/>
-        </xsl:if>
+        </xsl:if>-->
         <xsl:choose>
           <xsl:when test="$atts or @srcpath">
             <phrase>
@@ -1822,7 +1822,7 @@ http://wwwimages.adobe.com/www.adobe.com/content/dam/Adobe/en/devnet/indesign/cs
                 <xsl:attribute name="role" select="$role"/>
                 <xsl:attribute name="idml2xml:layout-type" select="'inline'"/>
               </xsl:if>
-              <xsl:apply-templates select="@srcpath, $atts except @aid:cstyle, node()[not(self::idml2xml:genAnchor)]" mode="#current"/>
+              <xsl:apply-templates select="@srcpath, $atts except @aid:cstyle, node()(:[not(self::idml2xml:genAnchor)]:)" mode="#current"/>
             </phrase>
           </xsl:when>
           <xsl:otherwise>
