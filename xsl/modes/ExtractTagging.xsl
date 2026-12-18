@@ -350,8 +350,8 @@
 
   <xsl:template match="HyperlinkTextSource | CrossReferenceSource | HyperlinkPageItemSource" mode="idml2xml:ExtractTagging">
     <xsl:param name="page-item" as="element(*)?"/><!-- only for HyperlinkPageItemSource -->
-    <xsl:variable name="hyperlink" select="key('hyperlink-by-source-id', @Self)" as="element(Hyperlink)?" />
-	  <xsl:variable name="destination" select="$hyperlink/Properties/Destination" as="element(Destination)?" />
+    <xsl:variable name="hyperlink" select="key('hyperlink-by-source-id', @Self)" as="element(Hyperlink)*" />
+	  <xsl:variable name="destination" select="$hyperlink/Properties/Destination" as="element(Destination)*" />
 	  <xsl:choose>
       <xsl:when test="empty($hyperlink)">
         <xsl:message>warning: idml2xml ExtractTagging.xsl template match="HyperlinkTextSource | CrossReferenceSource":
@@ -366,7 +366,7 @@
 	      <xsl:apply-templates mode="#current" />
 	    </xsl:when>
 	    <xsl:otherwise>
-	      <xsl:if test="count($destination) gt 1">
+	      <xsl:if test="count($destination) gt 1 or count($hyperlink) gt 1">
 	        <xsl:message>warning: idml2xml ExtractTagging.xsl template match="HyperlinkTextSource | CrossReferenceSource":
 	          Multiple Destination elements found for source with @Self <xsl:value-of select="@Self"/>, Hyperlink with @Self <xsl:value-of select="$hyperlink/@Self"/>.
 	          Processing only the first one.
